@@ -1,0 +1,36 @@
+name: video-release-gate
+description: Fail the job when a video breaks your release policy (codecs, size, fps, duration, decode errors, silence, loudness, black or frozen frames).
+author: Rubin
+branding:
+  icon: film
+  color: green
+inputs:
+  files:
+    description: Files, directories or glob patterns to check, separated by newlines or commas.
+    required: true
+  preset:
+    description: Built-in policy (youtube-shorts, youtube-landscape, web-mp4).
+    required: false
+  policy:
+    description: Path to a JSON policy file. It may "extends" a preset or another policy file.
+    required: false
+  strict:
+    description: Treat warnings as failures.
+    required: false
+    default: 'false'
+  junit:
+    description: Write a JUnit XML report to this path (for test-report actions).
+    required: false
+  json:
+    description: Write a JSON report to this path.
+    required: false
+  timeout:
+    description: Seconds allowed for each file's decode pass.
+    required: false
+outputs:
+  passed:
+    description: '"true" when every file passed.'
+runs:
+  using: docker
+  image: Dockerfile
+  entrypoint: /opt/video-release-gate/action/entrypoint.mjs

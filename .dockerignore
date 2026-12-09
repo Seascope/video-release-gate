@@ -1,0 +1,10 @@
+.git
+.github
+node_modules
+test
+examples
+*.mp4
+*.mov
+*.xml
+*.json
+!package.json

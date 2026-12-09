@@ -1,0 +1,45 @@
+{
+  "name": "video-release-gate",
+  "version": "0.1.0",
+  "description": "Check video files against a release policy before you publish them: codecs, resolution, fps, duration, full decode, silence, EBU R128 loudness, black and frozen frames. CLI, Docker image and GitHub Action with JUnit output.",
+  "type": "module",
+  "exports": "./src/index.mjs",
+  "bin": {
+    "video-release-gate": "bin/video-release-gate"
+  },
+  "files": [
+    "src",
+    "bin",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "ffmpeg",
+    "ffprobe",
+    "video",
+    "qa",
+    "loudness",
+    "ebu-r128",
+    "ci",
+    "github-action",
+    "junit",
+    "release"
+  ],
+  "author": "Rubin (https://github.com/Seascope)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seascope/video-release-gate.git"
+  },
+  "homepage": "https://github.com/Seascope/video-release-gate#readme",
+  "bugs": {
+    "url": "https://github.com/Seascope/video-release-gate/issues"
+  },
+  "license": "MIT"
+}

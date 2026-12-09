@@ -1,0 +1,7 @@
+{
+  "extends": "youtube-shorts",
+  "duration": { "min": 15, "max": 60 },
+  "maxSizeMB": 200,
+  "video": { "fps": 60, "maxFrozenSeconds": 3 },
+  "warnOnly": ["audio.truePeak"]
+}

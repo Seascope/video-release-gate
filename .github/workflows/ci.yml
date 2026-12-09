@@ -1,0 +1,97 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install FFmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+      - run: npm test
+
+  docker:
+    name: docker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: video-release-gate:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the image
+        run: |
+          mkdir -p samples
+          run() { docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/samples:/work" "$@"; }
+          run --entrypoint ffmpeg video-release-gate:ci -v error -f lavfi -i testsrc2=size=1080x1920:rate=30:duration=2 \
+            -f lavfi -i sine=frequency=440:duration=2 -af volume=7.8dB -ac 2 -c:v libx264 -pix_fmt yuv420p -c:a aac good.mp4
+          run --entrypoint ffmpeg video-release-gate:ci -v error -f lavfi -i testsrc2=size=1920x1080:rate=30:duration=2 \
+            -f lavfi -i sine=frequency=440:duration=2 -ac 2 -c:v libx264 -pix_fmt yuv420p -c:a aac wide.mp4
+          run video-release-gate:ci --version
+          run video-release-gate:ci -p youtube-shorts good.mp4
+          set +e
+          run video-release-gate:ci -p youtube-shorts wide.mp4
+          code=$?
+          set -e
+          test "$code" -eq 1 || { echo "expected exit 1 for a landscape file, got $code"; exit 1; }
+
+  action:
+    name: github action
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make sample videos
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+          mkdir -p dist
+          ffmpeg -v error -f lavfi -i testsrc2=size=1080x1920:rate=30:duration=2 -f lavfi -i sine=frequency=440:duration=2 \
+            -af volume=7.8dB -ac 2 -c:v libx264 -pix_fmt yuv420p -c:a aac dist/good.mp4
+          ffmpeg -v error -f lavfi -i testsrc2=size=1080x1920:rate=30:duration=2 -f lavfi -i anullsrc=r=48000:cl=stereo -t 2 \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac silent.mp4
+      - name: Gate a release folder
+        id: gate
+        uses: ./
+        with:
+          files: dist
+          preset: youtube-shorts
+          junit: gate.junit.xml
+      - name: Gate a silent file (must fail)
+        id: silent
+        continue-on-error: true
+        uses: ./
+        with:
+          files: silent.mp4
+          preset: youtube-shorts
+      - name: Check results
+        run: |
+          test "${{ steps.gate.outputs.passed }}" = "true"
+          test "${{ steps.silent.outcome }}" = "failure"
+          grep -q '<testsuites name="video-release-gate"' gate.junit.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: junit-report
+          path: gate.junit.xml
