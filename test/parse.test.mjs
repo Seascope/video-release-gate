@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRate, parseLoudness, parseVolume, parseBlack, parseFreeze, errorTail } from '../src/parse.mjs';
+import { parseRate, parseLoudness, parseVolume, parseBlack, parseFreeze, errorTail, decodeErrors } from '../src/parse.mjs';
 import { containerOf } from '../src/gate.mjs';
 
 test('parseRate reads ffprobe frame rates', () => {
@@ -80,4 +80,17 @@ test('containerOf separates MP4 from MOV and MKV from WebM', () => {
   assert.equal(containerOf({ format_name: 'matroska,webm' }, 'a.webm'), 'webm');
   assert.equal(containerOf({ format_name: 'matroska,webm' }, 'a.mkv'), 'mkv');
   assert.equal(containerOf({ format_name: 'avi' }, 'a.avi'), 'avi');
+});
+
+test('decodeErrors finds error-level lines that older FFmpeg logs but does not exit on', () => {
+  const log = [
+    '[h264 @ 0x5827a80de600] [error] Invalid NAL unit size (-1145169197 > 8714).',
+    '[Parsed_volumedetect_1 @ 0x795dfc006e80] [info] mean_volume: -17.0 dB',
+    '[aac @ 0x5827a8d2b940] [warning] some warning',
+    '[aac @ 0x5827a8d2b940] [error] channel element 2.2 is not allocated',
+  ].join('\n');
+  const errors = decodeErrors(log);
+  assert.equal(errors.length, 2);
+  assert.equal(errorTail(errors.join('\n')), 'Invalid NAL unit size (-1145169197 > 8714). | channel element 2.2 is not allocated');
+  assert.deepEqual(decodeErrors('[info] all good'), []);
 });

@@ -35,7 +35,7 @@ PASS  out/short.mp4  (youtube-shorts, 3.4 s)
 - **Catches what ffprobe misses:** a file with corrupt bytes in the middle still probes fine. The decode pass fails it.
 - **Built for CI:** exit codes, JUnit XML for test-report tools, a JSON report, and a GitHub job summary. It ships as a CLI, a Docker image with FFmpeg included, and a GitHub Action.
 
-No npm dependencies. Node 20+ and FFmpeg 6+.
+No npm dependencies. Node 22+ and FFmpeg 6+.
 
 ## Why
 
@@ -145,7 +145,7 @@ Each result carries `sha256`, `media` (container, duration, codecs, size, fps), 
 npm test
 ```
 
-The tests generate their sample videos with FFmpeg's test sources, so the repository holds no media. CI runs the tests on Node 20, 22 and 24, builds the Docker image and checks it on a good and a bad file, and runs the action against a release folder and a silent file. Pushing a `v*.*.*` tag publishes a multi-arch (amd64, arm64) image to GHCR, with provenance and an SBOM.
+The tests generate their sample videos with FFmpeg's test sources, so the repository holds no media. CI runs the tests on Node 22, 24 and 26 with Ubuntu's FFmpeg 6.1, builds the Docker image and checks it on a good and a bad file, and runs the action against a release folder and a silent file. Pushing a `v*.*.*` tag publishes a multi-arch (amd64, arm64) image to GHCR, with provenance and an SBOM.
 
 ## License
 

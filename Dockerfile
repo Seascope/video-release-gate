@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # video-release-gate with FFmpeg included. No npm dependencies, so nothing is installed but ffmpeg.
-FROM node:22-alpine
+FROM node:26-alpine
 
 RUN apk add --no-cache ffmpeg \
  && ffmpeg -hide_banner -filters | grep -q ebur128

@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { run, ToolMissingError } from './run.mjs';
-import { parseRate, parseLoudness, parseVolume, parseBlack, parseFreeze, errorTail } from './parse.mjs';
+import { parseRate, parseLoudness, parseVolume, parseBlack, parseFreeze, errorTail, decodeErrors } from './parse.mjs';
 
 export function tools(env = process.env) {
   return { ffmpeg: env.FFMPEG_PATH || 'ffmpeg', ffprobe: env.FFPROBE_PATH || 'ffprobe' };
@@ -57,7 +57,7 @@ async function analyse(file, { video, audio, policy, ffmpeg, timeoutMs }) {
     maps.push('-map', '[a]');
   }
   if (!graph.length) return null;
-  const args = ['-nostdin', '-hide_banner', '-nostats', '-xerror', '-i', file, '-filter_complex', graph.join(';'), ...maps, '-f', 'null', '-'];
+  const args = ['-nostdin', '-hide_banner', '-nostats', '-loglevel', 'level+info', '-xerror', '-i', file, '-filter_complex', graph.join(';'), ...maps, '-f', 'null', '-'];
   const result = await run(ffmpeg, args, { timeoutMs });
   return { ...result, watchBlack, watchFreeze };
 }
@@ -179,11 +179,12 @@ export async function checkFile(file, policy, options = {}) {
   if (needsPass) {
     const timeoutMs = options.timeoutMs ?? Math.max(120_000, (Number.isFinite(duration) ? duration : 600) * 5_000);
     const pass = await analyse(file, { video, audio, policy, ffmpeg, timeoutMs });
-    const decoded = pass && pass.code === 0 && !pass.timedOut;
+    const errors = pass ? decodeErrors(pass.stderr) : [];
+    const decoded = pass && pass.code === 0 && !pass.timedOut && errors.length === 0;
     if (policy.decode !== false) {
       const reason = !pass ? 'no audio or video stream to decode'
         : pass.timedOut ? `decode timed out after ${Math.round(timeoutMs / 1000)} s`
-          : errorTail(pass.stderr) || `ffmpeg exited with ${pass.code}`;
+          : errorTail(errors.length ? errors.join('\n') : pass.stderr) || `ffmpeg exited with ${pass.code}`;
       judge('decode', decoded, decoded ? 'Every frame and audio packet decoded without errors' : `Decode failed: ${reason}`, true, decoded);
     }
     const skip = (id, why) => add(id, 'skip', why);

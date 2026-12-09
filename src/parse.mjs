@@ -88,8 +88,19 @@ export function parseFreeze(stderr, totalDuration = null) {
 export function errorTail(stderr, lines = 2) {
   const clean = stderr
     .split('\n')
-    .map((line) => line.replace(/^(\[[^\]]*@ 0x[0-9a-f]+\]\s*)+/i, '').trim())
-    .filter((line) => line && line !== 'Conversion failed!' && !/^(Input #|Output #|Stream|Duration|Metadata|frame=|size=|video:|Press)/.test(line));
-  const errors = [...new Set(clean.filter((line) => /error|invalid|corrupt|missing|truncat|not found|failed|unsupported/i.test(line)))];
-  return (errors.length ? errors.slice(0, lines) : clean.slice(-lines)).join(' | ');
+    .map((raw) => ({
+      tagged: /\[(error|fatal)\]/.test(raw),
+      text: raw.replace(/^(\[[^\]]*@ 0x[0-9a-f]+\]\s*)+/i, '').replace(/^\[(fatal|error|warning|info|verbose)\]\s*/, '').trim(),
+    }))
+    .filter(({ text }) => text && text !== 'Conversion failed!' && !/^(Input #|Output #|Stream|Duration|Metadata|frame=|size=|video:|Press)/.test(text));
+  const errors = [...new Set(clean
+    .filter(({ tagged, text }) => tagged || /error|invalid|corrupt|missing|truncat|not found|failed|unsupported/i.test(text))
+    .map(({ text }) => text))];
+  return (errors.length ? errors.slice(0, lines) : clean.slice(-lines).map(({ text }) => text)).join(' | ');
+}
+
+// With "-loglevel level+info" every ffmpeg line carries its level. Older FFmpeg releases conceal
+// corrupt H.264 and AAC data and still exit 0 under -xerror, so error-level lines count as failures too.
+export function decodeErrors(stderr) {
+  return stderr.split('\n').filter((line) => /\[(error|fatal)\]/.test(line));
 }

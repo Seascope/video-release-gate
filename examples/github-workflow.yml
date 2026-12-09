@@ -5,7 +5,7 @@ jobs:
   render:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # ... your render step writes videos to dist/ ...
       - name: Release gate
         id: gate
@@ -16,7 +16,7 @@ jobs:
           junit: video-gate.junit.xml
       - name: Upload the gate report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: video-gate
           path: video-gate.junit.xml
